@@ -117,6 +117,41 @@ bases incondicionales **`A.M0.mpy` = `0x89D80000`**, **`A.M0.mac3` = `0x89C00000
 - **`mpy` sobrescribe** el destino (no acumula); **`A.S.add x,y,x`** suma acumuladores
   (`x=x+y`, 16 b, `word=0x1000|(y<<4)|x`) — también ejecuta en el SIM.
 
+#### 5.1.1 Contraste en hardware N3 — mitades y signo de `89D8`
+
+El kernel de §5.2 usa `89D8 0xxx`. Para leer otras variantes de `mpy` conviene
+conservar también el *nibble* `[15:12]`. En las **N3 01.00.0900** hay 117 lecturas
+del producto bajo de 32 bits para 51 codificaciones de `89D8` medidas individualmente.
+En las G3 queda pendiente contrastar estos resultados.
+
+| Bit de la palabra | En 0 | En 1 |
+|---|---|---|
+| 14 | mitad alta de `f1` | mitad baja de `f1` |
+| 15 | mitad alta de `f2` | mitad baja de `f2` |
+| 13 | `f1` con signo | `f1` sin signo |
+| 12 | `f2` con signo | `f2` sin signo |
+
+**Vectores de contraste para el ISS.** En cada fila se cargaron `8003FF91` y
+`F0118107` en los registros de `f1` y `f2` respectivos. Los factores de la tabla
+están en decimal y la lectura del destino en hexadecimal.
+
+| Palabra | `f1` | `f2` | Producto bajo leído en N3 |
+|---|---:|---:|---|
+| `89D8 0263` | −32765 | −4079 | `07F75033` |
+| `89D8 8202` | −32765 | −32505 | `3F7B0315` |
+| `89D8 B5AC` | 32771 | 33031 | `40850315` |
+| `89D8 675C` | 65425 | −4079 | `F017E8A1` |
+| `89D8 F082` | 65425 | 33031 | `80CF0DF7` |
+
+Para distinguir el signo, comparar `8202` y `B5AC` con esas entradas. Ambas usan
+`8003` y `8107`, pero el producto cambia al interpretarlas sin signo. En cambio,
+`89D8 E200` usa dos veces la misma mitad de `a0` y da el mismo producto al intercambiar
+los signos. La lectura baja deja abiertos los bits altos del acumulador y los flags.
+
+Fuentes de N3 · [mediciones por operando](https://github.com/MangoLambda/xc-dsp-toolbox/blob/168fdb5bdfa47b044ca59e036aa7164e3c58f459/findings/n3/product-samples.csv)
+· [alcance por codificación](https://github.com/MangoLambda/xc-dsp-toolbox/blob/168fdb5bdfa47b044ca59e036aa7164e3c58f459/findings/n3/coverage-4314.csv).
+Se excluye `89D8 F510`, observado solo como parte de un paquete.
+
 ### 5.2 Núcleo aritmético del kernel MRC — ✅ escrito y **VALIDADO EN EL SIM** (2026-12-13)
 
 El cuerpo de `cevasm/mrc_step.cevasm` contiene la **red real** del combinador MRC con
